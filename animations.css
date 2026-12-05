@@ -45,4 +45,15 @@ html, body { min-height: 100dvh; }
   .volume-card { padding: 10px !important; }
   #cardsGrid { gap: 8px !important; }
   [id$="Modal"] > div { max-height: 96vh !important; overflow-y: auto !important; }
+
+/* Увеличенные зоны нажатия для безопасного управления на автомагнитоле */
+@media (orientation: landscape) and (max-height: 550px) {
+  a[href^="tel:"], button[onclick*="copyCoords"], .nav-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
 }
+
