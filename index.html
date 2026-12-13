@@ -41,7 +41,6 @@
   })();
 </script>
 <style>
-/* Ваши стили из исходного файла */
 :root { --truck-light-opacity: 0; --truck-body-brightness: 1; --glass-bg: rgba(255,255,255,0.85); --glass-border: rgba(255,255,255,0.6); }
 .dark { --glass-bg: rgba(24, 24, 27, 0.85); --glass-border: rgba(255,255,255,0.08); }
 body { background-color: #f4f4f6; color: #1f2937; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; width: 100%; overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom); transition: background-color 0.4s ease, color 0.4s ease; }
@@ -71,20 +70,33 @@ html.large-text { font-size: 18px; }
 html.very-large-text { font-size: 22px; }
 #calendarViewport { position: relative; overflow: hidden; touch-action: pan-y; }
 #calendarGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: auto; }
-.cal-day { display: flex; align-items: center; justify-content: center; height: 32px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+.cal-day { display: flex; align-items: center; justify-content: center; height: 32px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; color: #1f2937; }
+.dark .cal-day { color: #e4e4e7; }
 .cal-day:hover { background: rgba(0,0,0,0.05); }
 .dark .cal-day:hover { background: rgba(255,255,255,0.1); }
 .cal-day.active { background: #9333ea; color: white; }
 .cal-day.today { border: 2px solid #9333ea; }
+.cal-day.empty { cursor: default; }
+@media (orientation: landscape) and (max-height: 550px) {
+  body { padding-bottom: 0 !important; }
+  .glass-header { position: relative; padding-top: 4px !important; padding-bottom: 4px !important; border-radius: 0 0 16px 16px !important; }
+  #logoImage { width: 36px !important; height: 36px !important; }
+  h1 { font-size: 14px !important; }
+  main { padding-top: 8px !important; padding-bottom: 8px !important; }
+  .volume-card { padding: 10px !important; }
+  #cardsGrid { gap: 8px !important; }
+}
 </style>
 </head>
 
 <body class="relative flex flex-col min-h-screen antialiased">
+
 <audio id="bgMusic" src="music.mp3" loop preload="none"></audio>
 
+<!-- Офлайн-баннер -->
 <div id="offlineBanner" class="hidden fixed top-0 left-0 right-0 bg-red-500 text-white text-center py-2 text-xs font-bold z-[999] shadow-lg" onclick="this.classList.add('hidden')">📡 Вы офлайн. База и офлайн-навигация работают!</div>
 
-<!-- Модальные окна (Ваши исходные) -->
+<!-- GPS-баннер прибытия -->
 <div id="arrivalBanner" class="hidden fixed bottom-6 left-4 right-4 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-md z-[350] rounded-[28px] p-5 glass-panel border-2 border-emerald-500 shadow-2xl animate-reveal">
   <div class="flex items-start gap-3">
     <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-lg">📍</div>
@@ -101,6 +113,7 @@ html.very-large-text { font-size: 22px; }
   </div>
 </div>
 
+<!-- Модалка навигации -->
 <div id="navModal" class="fixed inset-0 z-[100] bg-black/40 dark:bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-4 transition-opacity">
   <div class="rounded-[32px] p-6 max-w-sm w-full text-center relative animate-reveal glass-panel shadow-2xl">
     <button onclick="document.getElementById('navModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 bg-gray-100/50 dark:bg-white/5 p-2.5 rounded-full tactile-btn"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -114,6 +127,7 @@ html.very-large-text { font-size: 22px; }
   </div>
 </div>
 
+<!-- Модалка контактов -->
 <div id="contactsModal" class="fixed inset-0 z-[100] bg-black/40 dark:bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-4">
   <div class="rounded-[32px] p-6 max-w-sm w-full text-center relative animate-reveal glass-panel shadow-2xl max-h-[90vh] overflow-y-auto hide-scrollbar">
     <button onclick="document.getElementById('contactsModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 bg-gray-100/50 dark:bg-white/5 p-2.5 rounded-full tactile-btn z-10"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -128,6 +142,7 @@ html.very-large-text { font-size: 22px; }
   </div>
 </div>
 
+<!-- Модалка Монетка -->
 <div id="monetkaModal" class="fixed inset-0 z-[100] bg-black/40 dark:bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-4">
   <div class="rounded-[32px] p-6 max-w-md w-full relative animate-reveal glass-panel shadow-2xl flex flex-col max-h-[90vh]">
     <button onclick="document.getElementById('monetkaModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 bg-gray-100/50 dark:bg-white/5 p-2.5 rounded-full tactile-btn z-10"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -144,6 +159,7 @@ html.very-large-text { font-size: 22px; }
   </div>
 </div>
 
+<!-- Модалка механика -->
 <div id="mechanicModal" class="fixed inset-0 z-[100] bg-black/40 dark:bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-4">
   <div class="rounded-[32px] p-6 max-w-md w-full relative animate-reveal glass-panel shadow-2xl flex flex-col max-h-[90vh]">
     <button onclick="document.getElementById('mechanicModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 bg-gray-100/50 dark:bg-white/5 p-2.5 rounded-full tactile-btn z-10"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -156,31 +172,31 @@ html.very-large-text { font-size: 22px; }
   </div>
 </div>
 
-<!-- Календарь -->
+<!-- Модалка календаря -->
 <div id="calendarModal" class="fixed inset-0 z-[100] bg-black/40 dark:bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-3 sm:p-5">
   <div class="rounded-[32px] p-5 sm:p-7 w-full max-w-sm relative animate-reveal glass-panel shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto hide-scrollbar">
     <button onclick="document.getElementById('calendarModal').classList.add('hidden')" class="absolute top-3 right-3 sm:top-5 sm:right-5 text-gray-400 bg-gray-100/50 dark:bg-white/5 p-2 sm:p-2.5 rounded-full tactile-btn z-10"><svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></button>
     <h3 class="text-base sm:text-lg font-display font-extrabold text-purple-600 dark:text-purple-400 mb-3 uppercase pr-8 mt-1 flex items-center gap-2 shrink-0"><span>📅</span> Мои смены</h3>
-    
+
     <div class="flex justify-between items-center mb-3 bg-white/50 dark:bg-black/20 p-1.5 rounded-2xl border border-white/20 dark:border-white/5 shrink-0">
       <button onclick="changeMonth(-1)" class="w-8 h-8 flex items-center justify-center bg-white dark:bg-zinc-800 rounded-full text-gray-600 dark:text-gray-300 tactile-btn">◀</button>
       <div id="calendarMonthYear" class="font-display font-bold text-gray-800 dark:text-white capitalize text-xs sm:text-sm truncate px-2">Месяц</div>
       <button onclick="changeMonth(1)" class="w-8 h-8 flex items-center justify-center bg-white dark:bg-zinc-800 rounded-full text-gray-600 dark:text-gray-300 tactile-btn">▶</button>
     </div>
-    
+
     <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wider shrink-0"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div class="text-red-400">Сб</div><div class="text-red-400">Вс</div></div>
-    
+
     <div id="calendarViewport" class="mb-3 shrink-0 relative z-10"><div id="calendarGrid"></div></div>
-    
+
     <div class="bg-white/40 dark:bg-black/20 rounded-2xl border border-white/20 dark:border-white/5 p-3 flex flex-col min-h-[110px] max-h-[190px] overflow-hidden mb-3 shadow-inner shrink-0">
       <div class="text-[11px] sm:text-xs font-bold text-gray-700 dark:text-gray-300 mb-2 border-b border-gray-200/50 dark:border-white/5 pb-2 flex justify-between shrink-0">
         <span>Смена</span><span id="selectedDayCount" class="text-purple-600 dark:text-purple-400"></span>
       </div>
-      <div class="flex-1 overflow-y-auto hide-scrollbar space-y-2 pr-1">
-         <div class="text-center text-gray-400 text-xs mt-4 font-medium">Нажмите на день в календаре</div>
+      <div id="selectedDayShifts" class="flex-1 overflow-y-auto hide-scrollbar space-y-2 pr-1">
+        <div class="text-center text-gray-400 text-xs mt-4 font-medium">Нажмите на день в календаре</div>
       </div>
     </div>
-    
+
     <button onclick="alert('Ведомость в разработке')" class="w-full py-2.5 mb-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl text-xs font-bold tactile-btn shadow-md shrink-0">💰 Ведомость / Зарплата</button>
     <div class="grid grid-cols-3 gap-2 shrink-0">
       <button onclick="alert('Выбор ТК в разработке')" class="flex flex-col items-center justify-center py-2.5 bg-indigo-500 text-white rounded-xl text-[10px] font-bold tactile-btn"><span class="text-base mb-0.5">➕</span>ТК</button>
@@ -193,11 +209,11 @@ html.very-large-text { font-size: 22px; }
   </div>
 </div>
 
-<!-- Header & Main Layout -->
+<!-- Хедер -->
 <header class="glass-header bg-white/70 dark:bg-[#0f1115]/80 backdrop-blur-2xl border-b border-white/20 dark:border-white/5 shadow-sm px-4 pb-4">
   <div class="max-w-7xl mx-auto flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <img id="logoImage" src="icon.png" alt="Logo" class="w-12 h-12 rounded-2xl shadow-md border border-white/20 object-cover" onerror="this.outerHTML='<div class=\'w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold text-xl shadow-md\'>A</div>'">
+      <img id="logoImage" src="icon.png" alt="Logo" class="w-12 h-12 rounded-2xl shadow-md border border-white/20 object-cover" onerror="this.outerHTML='<div class=&quot;w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold text-xl shadow-md&quot;>A</div>'">
       <div>
         <h1 class="text-lg font-display font-extrabold text-lentaDark dark:text-white uppercase tracking-tight leading-tight">ЛЕНТА<br><span class="text-lentaBlue dark:text-blue-400">Мониторинг</span></h1>
       </div>
@@ -209,26 +225,31 @@ html.very-large-text { font-size: 22px; }
   </div>
 </header>
 
+<!-- Основной контент -->
 <main class="flex-1 max-w-7xl mx-auto w-full px-4 pt-6 pb-24">
-  <!-- Панель поиска -->
+
+  <!-- Сцена с персонажами -->
+  <div class="mb-6 relative">
+    <div class="character-stage" id="characterStage"></div>
+  </div>
+
+  <!-- Поиск -->
   <div class="relative mb-6">
     <input type="text" id="searchInput" oninput="renderCards(this.value)" placeholder="Поиск по городу, адресу или названию..." class="w-full bg-white/70 dark:bg-white/5 border border-white/40 dark:border-white/10 rounded-2xl px-4 py-3 pl-12 text-sm text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-lentaBlue/50 transition-all shadow-sm backdrop-blur-md">
     <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
   </div>
 
-  <!-- Сетка карточек -->
-  <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-    <!-- Сюда будут рендериться карточки -->
-  </div>
+  <!-- Карточки -->
+  <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 </main>
 
-<!-- Скрипты данных -->
+<!-- Данные -->
 <script src="data.js"></script>
 <script src="data_services.js"></script>
 
-<!-- Основная логика приложения -->
+<!-- Основная логика -->
 <script>
-// 1. Парсинг магазинов из rawData
+// 1. Парсинг магазинов
 const stores = window.rawData.split('\n').filter(l => l.trim()).map(line => {
   const c = line.split('\t');
   return {
@@ -246,29 +267,24 @@ function renderCards(searchQuery = '') {
   const grid = document.getElementById('cardsGrid');
   if (!grid) return;
   grid.innerHTML = '';
+  const query = (searchQuery || '').toLowerCase();
 
-  const query = searchQuery.toLowerCase();
-
-  // Фильтруем магазины
-  const filteredStores = stores.filter(s => 
-    s.city.toLowerCase().includes(query) || 
-    s.address.toLowerCase().includes(query)
+  const filteredStores = stores.filter(s =>
+    s.city.toLowerCase().includes(query) || s.address.toLowerCase().includes(query)
+  );
+  const filteredServices = (window.techStations || []).filter(s =>
+    (s.city || '').toLowerCase().includes(query) ||
+    (s.name || '').toLowerCase().includes(query) ||
+    (s.address || '').toLowerCase().includes(query)
   );
 
-  // Фильтруем сервисы
-  const filteredServices = window.techStations.filter(s => 
-    s.city.toLowerCase().includes(query) || 
-    s.name.toLowerCase().includes(query) || 
-    s.address.toLowerCase().includes(query)
-  );
-
-  // Рендер магазинов
   filteredStores.forEach(store => {
     let brandClass = 'border-brand-lenta';
     if (store.address.includes('Монетка')) brandClass = 'border-brand-monetka';
     if (store.address.includes('ОКЕЙ')) brandClass = 'border-brand-okey';
+    if (store.address.includes('Молл')) brandClass = 'border-brand-moll';
 
-    const coords = window.storeCoords[store.id] || { lat: 0, lon: 0 };
+    const coords = (window.storeCoords && window.storeCoords[store.id]) || { lat: 0, lon: 0 };
 
     grid.innerHTML += `
       <div class="volume-card p-4 ${brandClass} animate-reveal">
@@ -288,7 +304,6 @@ function renderCards(searchQuery = '') {
     `;
   });
 
-  // Рендер сервисов
   filteredServices.forEach(srv => {
     let typeClass = 'border-type-servis';
     if (srv.type === 'СТОЯНКА') typeClass = 'border-type-stoyanka';
@@ -317,74 +332,73 @@ function renderCards(searchQuery = '') {
       </div>
     `;
   });
+
+  if (grid.children.length === 0) {
+    grid.innerHTML = '<div class="col-span-full text-center text-gray-400 py-12 text-sm">Ничего не найдено</div>';
+  }
 }
 
-// 3. Универсальный маршрут (с фоллбэком)
+// 3. Маршруты
 let currentRouteId = '';
 let currentLat = 0;
 let currentLon = 0;
 
 function openRoute(id, lat, lon) {
   currentRouteId = id;
-  currentLat = lat;
-  currentLon = lon;
-  
+  currentLat = lat || 0;
+  currentLon = lon || 0;
+
   const store = stores.find(s => s.id === id);
-  const srv = window.techStations.find(s => s.id === id);
+  const srv = (window.techStations || []).find(s => s.id === id);
   document.getElementById('navModalSub').innerText = store ? store.address : (srv ? srv.name : 'Точка');
   document.getElementById('navModal').classList.remove('hidden');
 }
 
 function executeNavigation(service) {
   let url = window.customRoutes && window.customRoutes[currentRouteId];
-  
-  if (service === 'yandex') {
-    window.open(url || `https://yandex.ru/maps/?rtext=~${currentLat},${currentLon}&rtt=auto`, '_blank');
-  } else if (service === '2gis') {
-    window.open(url || `https://2gis.ru/routeSearch/rsType/car/to/${currentLon},${currentLat}`, '_blank');
-  } else if (service === 'google') {
-    window.open(url || `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLon}`, '_blank');
+
+  if (!url) {
+    if (service === 'yandex') url = `https://yandex.ru/maps/?rtext=~${currentLat},${currentLon}&rtt=auto`;
+    else if (service === '2gis') url = `https://2gis.ru/routeSearch/rsType/car/to/${currentLon},${currentLat}`;
+    else if (service === 'google') url = `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLon}`;
+  } else if (service === '2gis' || service === 'google') {
+    // Кастомные ссылки у нас на Яндекс — для других сервисов строим по координатам
+    if (service === '2gis') url = `https://2gis.ru/routeSearch/rsType/car/to/${currentLon},${currentLat}`;
+    else url = `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLon}`;
   }
-  
+
+  if (url) window.open(url, '_blank');
   document.getElementById('navModal').classList.add('hidden');
 }
 
-// 4. Календарь (базовая логика)
+// 4. Календарь
 let currentDate = new Date();
 let selectedDate = new Date();
 
 function renderCalendar() {
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  
   const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
   document.getElementById('calendarMonthYear').innerText = `${monthNames[month]} ${year}`;
-  
+
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-  
-  // День недели: Пн = 0, Вс = 6
   let startDay = firstDay.getDay() - 1;
   if (startDay < 0) startDay = 6;
-  
+
   const grid = document.getElementById('calendarGrid');
   grid.innerHTML = '';
-  
-  // Пустые ячейки
+
   for (let i = 0; i < startDay; i++) {
-    grid.innerHTML += `<div class="cal-day"></div>`;
+    grid.innerHTML += `<div class="cal-day empty"></div>`;
   }
-  
-  // Дни
+  const today = new Date();
   for (let d = 1; d <= lastDay.getDate(); d++) {
-    const isToday = d === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
+    const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
     const isSelected = d === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear();
-    
     grid.innerHTML += `
-      <div class="cal-day ${isToday ? 'today' : ''} ${isSelected ? 'active' : ''}" 
-           onclick="selectDate(${year}, ${month}, ${d})">
-        ${d}
-      </div>
+      <div class="cal-day ${isToday ? 'today' : ''} ${isSelected ? 'active' : ''}"
+           onclick="selectDate(${year}, ${month}, ${d})">${d}</div>
     `;
   }
 }
@@ -402,14 +416,12 @@ function selectDate(year, month, day) {
 
 // 5. Инициализация
 window.addEventListener('DOMContentLoaded', () => {
-  renderCards(); // Первичный рендер
-  renderCalendar(); // Первичный рендер календаря
-  
-  // Обработка офлайн/онлайн
+  renderCards();
+  renderCalendar();
+
   window.addEventListener('offline', () => document.getElementById('offlineBanner').classList.remove('hidden'));
   window.addEventListener('online', () => document.getElementById('offlineBanner').classList.add('hidden'));
 
-  // Регистрация Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js')
       .then(() => console.log('✅ SW зарегистрирован'))
@@ -417,5 +429,9 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+
+<!-- Персонажи -->
+<script src="characters.js"></script>
+
 </body>
 </html>
