@@ -1,88 +1,20 @@
-const CACHE_NAME = 'lenta-offline-v4';
-const ASSETS = [
-  './',
-  './index.html',
-  './data.js',
-  './data_services.js',
-  './stories.js',
-  './animations.css',
-  './icon.png',
-  './road-icon.png',
-  './music.mp3',
-  './manifest.json',
-  './offline.html'
-];
-
-const EXTERNAL_ASSETS = [
-  'https://cdn.tailwindcss.com?plugins=forms',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap'
-];
-
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await cache.addAll(ASSETS);
-      for (const url of EXTERNAL_ASSETS) {
-        try { await cache.add(url); } catch (err) { console.warn('[SW] Skip:', url); }
-      }
-    })
-  );
+const VERSION = 'lenta-v1';
+const PRECACHE = `${VERSION}-precache`;
+const RUNTIME = `${VERSION}-runtime`;
+const PRECACHE_URLS = ['./','./index.html','./animations.css','./data.js','./data_services.js','./app-offline.js','./manifest.json','./icon.png'];
+self.addEventListener('install', (event) => { event.waitUntil(caches.open(PRECACHE).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (event) => { event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('lenta-') && key !== PRECACHE && key !== RUNTIME).map((key) => caches.delete(key)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (event) => {
+  const { request } = event; if (request.method !== 'GET') return; const url = new URL(request.url);
+  if (request.mode === 'navigate') { event.respondWith(networkFirst(request, PRECACHE, './index.html')); return; }
+  if (/\.(?:css|js|woff2?)$/.test(url.pathname)) { event.respondWith(staleWhileRevalidate(request, RUNTIME)); return; }
+  if (/\.(?:png|jpg|jpeg|svg|webp|mp3)$/.test(url.pathname)) { event.respondWith(cacheFirst(request, RUNTIME)); return; }
+  event.respondWith(fetch(request).catch(() => caches.match(request)));
 });
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : null)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('message', (e) => {
-  if (e.data === 'SKIP_WAITING') self.skipWaiting();
-});
-
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const client of list) {
-        if ('focus' in client) return client.focus();
-      }
-      if (clients.openWindow) return clients.openWindow('./index.html');
-    })
-  );
-});
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-
-  // HTML: сначала сеть, если офлайн — мгновенно из кэша
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./offline.html')))
-    );
-    return;
-  }
-
-  // Всё остальное (базы, музыка, стили, шрифты): сначала из кэша (мгновенный офлайн)
-  e.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req).then((res) => {
-        if (res && res.status === 200) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || networkFetch;
-    })
-  );
-});
+async function networkFirst(request, cacheName, fallbackUrl) { const cache = await caches.open(cacheName); try { const network = await fetch(request); if (network.ok) cache.put(request, network.clone()); return network; } catch { return (await cache.match(request)) || caches.match(fallbackUrl); } }
+async function staleWhileRevalidate(request, cacheName) { const cache = await caches.open(cacheName); const cached = await cache.match(request); const network = fetch(request).then((response) => { if (response.ok) cache.put(request, response.clone()); return response; }).catch(() => null); return cached || network; }
+async function cacheFirst(request, cacheName) { const cache = await caches.open(cacheName); const cached = await cache.match(request); if (cached) return cached; const network = await fetch(request); if (network.ok) cache.put(request, network.clone()); return network; }
+self.addEventListener('push', (event) => { let data = {}; try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'ЛЕНТА', body: event.data ? event.data.text() : 'Новое уведомление' }; } const title = data.title || 'ЛЕНТА: Мониторинг доставок'; const options = { body: data.body || 'Откройте приложение, чтобы посмотреть подробности', icon: './icon.png', badge: './icon.png', vibrate: [100, 50, 100], data: { url: data.url || './', ...data.data }, actions: data.actions || [ { action: 'open', title: 'Открыть' }, { action: 'close', title: 'Закрыть' } ] }; event.waitUntil(self.registration.showNotification(title, options)); });
+self.addEventListener('notificationclick', (event) => { event.notification.close(); if (event.action === 'close') return; const targetUrl = event.notification.data?.url || './'; event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => { for (const client of clientList) { if ('focus' in client) { client.navigate(targetUrl); return client.focus(); } } if (clients.openWindow) return clients.openWindow(targetUrl); })); });
+self.addEventListener('periodicsync', (event) => { if (event.tag === 'lenta-data-sync') { event.waitUntil(refreshDataCache()); } });
+async function refreshDataCache() { const cache = await caches.open(RUNTIME); for (const url of ['./data.js', './data_services.js']) { try { const response = await fetch(url, { cache: 'no-store' }); if (response.ok) await cache.put(url, response); } catch {} } }
