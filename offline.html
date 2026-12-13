@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Нет сети — ЛЕНТА Логистика</title>
   
-  <!-- PWA и иконки -->
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -36,11 +35,9 @@
       box-shadow: 0 20px 60px rgba(0,0,0,0.3);
       animation: slideUpFade 0.4s ease-out;
     }
-    
-    /* Стили для логотипа */
     .logo-container {
-      width: 90px;
-      height: 90px;
+      width: 100px;
+      height: 100px;
       margin: 0 auto 20px;
       background: #fff;
       border-radius: 50%;
@@ -55,15 +52,10 @@
       height: 100%;
       object-fit: cover;
     }
-
-    /* Если картинки нет, покажется эмодзи */
     .fallback-icon { font-size: 48px; }
-
     h1 { font-size: 22px; margin-bottom: 10px; font-weight: 800; letter-spacing: -0.5px; }
     p { font-size: 14px; line-height: 1.5; opacity: 0.85; margin-bottom: 24px; }
-    
     .btn-group { display: flex; flex-direction: column; gap: 10px; }
-    
     button {
       background: #FDCB05;
       color: #001A3D;
@@ -77,14 +69,12 @@
       width: 100%;
     }
     button:active { transform: scale(0.96); opacity: 0.9; }
-    
     .btn-secondary {
       background: rgba(255,255,255,0.1);
       color: #fff;
       border: 1px solid rgba(255,255,255,0.2);
     }
     .btn-secondary:active { background: rgba(255,255,255,0.2); }
-
     @keyframes slideUpFade {
       0% { opacity: 0; transform: translateY(15px); }
       100% { opacity: 1; transform: translateY(0); }
@@ -93,26 +83,18 @@
 </head>
 <body>
   <div class="card">
-    <!-- Сюда подставится icon.png (синий круг с А), если его не будет — покажется 📡 -->
     <div class="logo-container">
       <img src="icon.png" alt="Logo" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'fallback-icon\'>📡</div>';">
     </div>
-    
     <h1>Нет соединения</h1>
     <p>Проверьте интернет и попробуйте снова. Некоторые данные могут быть доступны из кэша.</p>
-    
     <div class="btn-group">
       <button onclick="location.reload()">Обновить страницу</button>
-      <!-- Кнопка перехода в приложение, если оно закэшировано Service Worker'ом -->
       <button class="btn-secondary" onclick="window.location.href='index.html'">Продолжить без сети</button>
     </div>
   </div>
-
   <script>
-    // Автоматическая перезагрузка при появлении сети
-    window.addEventListener('online', () => {
-      location.reload();
-    });
+    window.addEventListener('online', () => { location.reload(); });
   </script>
 </body>
 </html>
