@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+<title>ЛЕНТА · Логистика — мониторинг доставок</title>
+<meta name="description" content="База гипермаркетов, сервисных точек и календарь смен для водителей. Работает офлайн.">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#004182">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('lenta_theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      var s = localStorage.getItem('lenta_text_size') || '0';
+      if (s === '1') document.documentElement.classList.add('large-text');
+      if (s === '2') document.documentElement.classList.add('very-large-text');
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<div class="banner offline hidden" id="offlineBanner">
+  <span>📡 Вы офлайн. Часть функций недоступна.</span>
+</div>
+<div class="banner hidden" id="updateBanner">
+  <span id="updateBannerText">Доступно обновление приложения</span>
+  <button type="button" onclick="applyUpdate()">Обновить</button>
+</div>
+
+<!-- ====================================================== ШАПКА ======== -->
+<header class="app-header">
+  <div class="wrap">
+    <div class="header-top">
+      <div class="brand" id="brandBlock">
+        <div class="brand-mark"><span>Л</span></div>
+        <div class="brand-text">
+          <div class="brand-title">ЛЕНТА · Логистика</div>
+          <div class="brand-sub">Мониторинг доставок · смены и маршруты</div>
+        </div>
+      </div>
+
+      <button class="icon-btn" id="textSizeBtn" type="button" title="Размер текста" aria-label="Размер текста">A</button>
+
+      <button class="icon-btn" id="calendarBtn" type="button" title="Мои смены" aria-label="Календарь смен">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      </button>
+
+      <button class="icon-btn proximity-btn" id="proximityBtn" type="button" title="Уведомления о приближении к ТК" aria-label="Приближение к ТК">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 010 8.48M7.76 16.24a6 6 0 010-8.48M19.07 4.93a10 10 0 010 14.14M4.93 19.07a10 10 0 010-14.14"/></svg>
+        <span class="pulse-dot hidden" id="proximityDot"></span>
+      </button>
+
+      <button class="icon-btn hidden" id="installPwaBtn" type="button" title="Установить приложение" aria-label="Установить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      </button>
+
+      <button class="icon-btn" id="themeToggleBtn" type="button" title="Тема" aria-label="Переключить тему">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      </button>
+    </div>
+
+    <!-- Панель управления: счётчик визитов, персонал, знак скорости -->
+    <div class="control-panel">
+      <div class="visit-badge" id="visitCounterBadge" title="Двойной клик — сбросить счётчик">0 ВИЗИТОВ</div>
+
+      <div class="stage" id="centerStage" role="button" tabindex="0" title="Контакты сотрудников">
+        <div class="bubble sveta" id="bubbleSveta"></div>
+        <div class="bubble marina" id="bubbleMarina"></div>
+        <div class="bubble mech" id="bubbleMech"></div>
+        <div class="disco" id="discoBall"><div class="disco-rays"></div></div>
+
+        <div class="stage-art">
+          <svg viewBox="0 0 240 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <!-- стол диспетчеров -->
+            <path d="M12 50 H96"/>
+            <path d="M20 50 V61"/>
+            <path d="M88 50 V61"/>
+            <!-- диспетчер 1 -->
+            <g id="svetaBody" style="transform-origin:36px 50px">
+              <circle cx="36" cy="23" r="5"/>
+              <path d="M31 23 a5 5 0 0 1 10 0" fill="currentColor" stroke="none" opacity=".25"/>
+              <path d="M31 22 a5 5 0 0 1 10 0"/>
+              <path d="M41 22 v4 h-3"/>
+              <path d="M36 28 V44"/>
+              <path d="M36 44 L31 60 M36 44 L42 60"/>
+              <g class="anim-typing" style="transform-origin:36px 31px">
+                <path d="M36 31 L30 41 L35 48"/>
+                <path d="M36 31 L43 40 L39 48"/>
+              </g>
+            </g>
+            <!-- диспетчер 2 -->
+            <g id="marinaBody" style="transform-origin:66px 50px">
+              <circle cx="66" cy="23" r="5"/>
+              <path d="M61 24 a5 5 0 0 1 10 0" fill="currentColor" stroke="none" opacity=".25"/>
+              <path d="M61 22 a5 5 0 0 1 10 0"/>
+              <path d="M71 22 v4 h-3"/>
+              <path d="M66 28 V44"/>
+              <path d="M66 44 L60 60 M66 44 L72 60"/>
+              <g class="anim-typing" style="transform-origin:66px 31px">
+                <path d="M66 31 L60 41 L56 48"/>
+                <path d="M66 31 L73 40 L70 48"/>
+              </g>
+            </g>
+            <!-- механик -->
+            <g id="mechBody" style="transform-origin:166px 60px">
+              <circle cx="166" cy="21" r="5"/>
+              <path d="M161 17 h10 l-2 4 z" fill="currentColor" stroke="none"/>
+              <path d="M166 26 V46"/>
+              <path d="M166 46 L159 60 M166 46 L173 60"/>
+              <g class="anim-wave" style="transform-origin:166px 29px">
+                <path d="M166 29 L154 35"/>
+                <path d="M151 32 l-3 4 4 3" />
+              </g>
+              <path d="M166 29 L174 34 L170 40"/>
+              <path id="sweatDrop" d="M172 15 q2 4 0 6 q-2 -2 0 -6 z" fill="#38bdf8" stroke="none" class="anim-sweat"/>
+            </g>
+            <!-- колесо -->
+            <circle cx="199" cy="47" r="13" stroke-width="2.8"/>
+            <circle cx="199" cy="47" r="4" fill="currentColor" stroke="none"/>
+            <path d="M199 34 v-6 M199 60 v4" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <div class="stage-caption">Контакты</div>
+      </div>
+
+      <div class="speed-sign" id="speedContainer" role="button" tabindex="0" title="Инструктаж механика">
+        <b id="speedLimitNumber">80</b>
+        <span class="season-icon" id="seasonIcon">❄️</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ==================================================== ОСНОВНОЙ БЛОК === -->
+<main class="wrap" style="padding-top:14px">
+
+  <div class="search-row">
+    <div class="search-box">
+      <span class="search-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      </span>
+      <input id="searchInput" type="search" placeholder="Магазин, адрес, город…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Поиск">
+      <button class="search-clear hidden" id="clearSearchBtn" type="button" aria-label="Очистить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="autocomplete" id="autocompleteList" role="listbox"></div>
+    </div>
+
+    <button class="btn-round is-emerald" id="homeBtn" type="button" title="Все магазины" aria-label="Все магазины">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+    </button>
+    <button class="btn-round is-blue" id="nearestBtn" type="button" title="Ближайшие ко мне" aria-label="Ближайшие">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
+    </button>
+    <button class="btn-round is-blue" id="voiceSearchBtn" type="button" title="Голосовой поиск" aria-label="Голос">
+      <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+    </button>
+  </div>
+
+  <div class="proximity-bar hidden" id="proximityBar"></div>
+
+  <!-- Сцена: небо, дорога, города-фильтры -->
+  <div class="scene" id="scene">
+    <div class="sky is-active" id="skyDay"></div>
+    <div class="sky" id="skySunset"></div>
+    <div class="sky" id="skyNight"></div>
+    <div class="stars" id="skyStars"></div>
+    <div class="sun" id="sunBody"></div>
+    <div class="moon" id="moonBody"></div>
+    <div class="layer mountains" id="layerMountains"></div>
+    <div class="layer trees" id="layerTrees"></div>
+    <div class="leaves" id="layerLeaves"></div>
+    <div class="snow" id="layerSnow"></div>
+    <div class="signs" id="layerSigns"></div>
+    <div class="road" id="layerRoad"></div>
+    <div class="police-car" id="policeCar">
+      <span class="police-light red"></span><span class="police-light blue"></span>
+    </div>
+    <div class="city-slider" id="citySlider"></div>
+  </div>
+
+  <div class="skeleton-grid hidden" id="skeletonGrid">
+    <div class="sk-card"><div class="sk-line" style="width:70%"></div><div class="sk-line" style="width:45%"></div><div class="sk-line" style="height:64px"></div><div class="sk-line" style="width:60%"></div></div>
+    <div class="sk-card"><div class="sk-line" style="width:60%"></div><div class="sk-line" style="width:80%"></div><div class="sk-line" style="height:64px"></div><div class="sk-line" style="width:50%"></div></div>
+    <div class="sk-card"><div class="sk-line" style="width:75%"></div><div class="sk-line" style="width:40%"></div><div class="sk-line" style="height:64px"></div><div class="sk-line" style="width:65%"></div></div>
+    <div class="sk-card"><div class="sk-line" style="width:55%"></div><div class="sk-line" style="width:70%"></div><div class="sk-line" style="height:64px"></div><div class="sk-line" style="width:45%"></div></div>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- ======================================================= МОДАЛКИ ===== -->
+<div class="modal" id="navModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Маршрут</h3>
+      <button class="modal-close" type="button" data-close="navModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="fs-12 text-soft mt-0 mb-3">Выберите навигатор для построения маршрута</p>
+      <div class="picker-list" id="navOptions"></div>
+      <div class="note phone mt-3 mb-0">
+        <h4>📶 2G / плохой интернет</h4>
+        <p>Если мобильный интернет не ловит — откройте карту офлайн или используйте 2ГИС: карта работает без сети.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="contactsModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Контакты</h3>
+      <button class="modal-close" type="button" data-close="contactsModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="contactsList"></div>
+    <div class="modal-foot">
+      <button class="btn btn-yellow" type="button" onclick="openMonetkaModal()">❄️ Инструкция РЦ Монетка</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="monetkaModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3>Инструкция РЦ Монетка</h3>
+      <button class="modal-close" type="button" data-close="monetkaModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="monetkaBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="mechanicModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3>Инструктаж от механика</h3>
+      <button class="modal-close" type="button" data-close="mechanicModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="mechanicBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="calendarModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3>Мои смены</h3>
+      <button class="modal-close" type="button" data-close="calendarModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="cal-head">
+        <button class="cal-nav" type="button" id="calPrev" aria-label="Предыдущий месяц">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="cal-title" id="calendarMonthYear"></div>
+        <button class="cal-nav" type="button" id="calNext" aria-label="Следующий месяц">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="cal-weekdays">
+        <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+      </div>
+      <div class="cal-grid" id="calendarGrid"></div>
+
+      <div class="flex items-center justify-between mt-3">
+        <div>
+          <div class="fw-8" id="selectedDayTitle">Выберите день</div>
+          <div class="fs-11 text-soft" id="selectedDayCount"></div>
+        </div>
+      </div>
+      <div class="shift-list" id="selectedDayShifts"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-yellow" type="button" onclick="openStorePicker()">➕ ТК</button>
+      <button class="btn btn-blue" type="button" onclick="openTechPicker()">🔧 Сервис</button>
+      <button class="btn btn-emerald" type="button" onclick="openCustomTaskModal()">➕ Точка</button>
+      <button class="btn btn-ghost" type="button" onclick="openReportModal()">📥 Отчёт</button>
+      <button class="btn btn-ghost" type="button" onclick="exportBackup()">💾 Бэкап</button>
+      <button class="btn btn-ghost" type="button" onclick="document.getElementById('backupFile').click()">📂 Загрузить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="storePickerModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Добавить магазин</h3>
+      <button class="modal-close" type="button" data-close="storePickerModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input class="input mb-3" id="pickerSearch" type="search" placeholder="Поиск по названию, адресу или ТК…" autocomplete="off">
+      <div class="picker-list" id="pickerStoreList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="techPickerModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Добавить сервис</h3>
+      <button class="modal-close" type="button" data-close="techPickerModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input class="input mb-3" id="techPickerSearch" type="search" placeholder="Поиск сервисной точки…" autocomplete="off">
+      <div class="picker-list" id="techPickerList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="timePickerModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Укажите время</h3>
+      <button class="modal-close" type="button" data-close="timePickerModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Время начала</span>
+        <input class="input" id="modalTimeInput" type="text" inputmode="numeric" placeholder="08:00 или 08:00-16:00" autocomplete="off">
+      </label>
+      <p class="fs-11 text-soft mt-0">Можно указать диапазон, например <b>08:00-16:00</b> — время вводится вручную.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close="timePickerModal">Отмена</button>
+      <button class="btn btn-blue" type="button" onclick="confirmTime()">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="customTaskModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Добавить точку</h3>
+      <button class="modal-close" type="button" data-close="customTaskModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <span>Название</span>
+        <input class="input" id="customTaskName" type="text" placeholder="Например: РЦ ТЭЦ (ЕКБ)">
+      </div>
+      <div class="field">
+        <span>Адрес</span>
+        <input class="input" id="customTaskAddress" type="text" placeholder="Город, улица, дом">
+      </div>
+      <div class="field">
+        <span>Куда заезжали / описание</span>
+        <textarea class="textarea" id="customTaskDesc" placeholder="Комментарий к точке"></textarea>
+      </div>
+      <div class="field">
+        <span>Время</span>
+        <input class="input" id="customTaskTime" type="text" placeholder="08:00-12:00">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close="customTaskModal">Отмена</button>
+      <button class="btn btn-blue" type="button" onclick="saveCustomTask()">Сохранить точку</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="addTechModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Добавить свою точку</h3>
+      <button class="modal-close" type="button" data-close="addTechModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <span>Тип</span>
+        <div class="chips" id="newTechType">
+          <button class="chip is-on" type="button" data-type="ШИНОМОНТАЖ">🛞 Шиномонтаж</button>
+          <button class="chip" type="button" data-type="СТОЯНКА">🅿️ Стоянка</button>
+          <button class="chip" type="button" data-type="АВТОМОЙКА">🚿 Автомойка</button>
+          <button class="chip" type="button" data-type="КАФЕ">☕ Кафе</button>
+          <button class="chip" type="button" data-type="СЕРВИС">🔧 Сервис / Ремонт</button>
+        </div>
+      </div>
+      <div class="field"><span>Название</span><input class="input" id="newTechName" type="text" placeholder="Название точки"></div>
+      <div class="field"><span>Адрес (город, улица, дом)</span><input class="input" id="newTechAddress" type="text" placeholder="Екатеринбург, ул. Ленина, 1"></div>
+      <div class="field"><span>Город (для фильтра)</span><input class="input" id="newTechCity" type="text" placeholder="Екатеринбург"></div>
+      <div class="field"><span>Описание (необязательно)</span><textarea class="textarea" id="newTechDesc" placeholder="Что там делать"></textarea></div>
+      <div class="row2">
+        <div class="field"><span>Телефон (необязательно)</span><input class="input" id="newTechPhone" type="tel" placeholder="+7 ..."></div>
+        <div class="field"><span>Координаты (необязательно)</span><input class="input" id="newTechCoords" type="text" placeholder="57.76, 67.63"></div>
+      </div>
+      <p class="fs-11 text-soft mt-0">Координаты можно скопировать из Яндекс.Карт (правый клик по точке → «Скопировать координаты»).</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close="addTechModal">Отмена</button>
+      <button class="btn btn-emerald" type="button" onclick="saveCustomTech()">Сохранить точку</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="importConfirmModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Загрузка данных</h3>
+      <button class="modal-close" type="button" data-close="importConfirmModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="fs-12 text-soft mt-0">Файл прочитан. Как поступить с текущими данными?</p>
+      <div class="chips">
+        <button class="chip is-on emerald" type="button" id="importMergeBtn">Объединить</button>
+        <button class="chip" type="button" id="importReplaceBtn">Заменить</button>
+        <button class="chip" type="button" data-close="importConfirmModal">Отмена</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="proximityModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3>📍 Приближение к ТК</h3>
+      <button class="modal-close" type="button" data-close="proximityModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="note speed" id="proximityStatus">Слежение выключено</div>
+
+      <div class="field">
+        <span>Радиус срабатывания</span>
+        <div class="chips" id="radiusChips">
+          <button class="chip" type="button" data-radius="150">150 м</button>
+          <button class="chip" type="button" data-radius="200">200 м</button>
+          <button class="chip is-on" type="button" data-radius="300">300 м</button>
+          <button class="chip" type="button" data-radius="500">500 м</button>
+          <button class="chip" type="button" data-radius="1000">1 км</button>
+        </div>
+      </div>
+
+      <div class="flex gap-2 items-center mb-3" style="flex-wrap:wrap">
+        <button class="btn btn-emerald grow" id="proximityToggle" type="button">▶ Включить слежение</button>
+        <button class="btn btn-ghost" id="notifyPermBtn" type="button">🔔 Разрешить уведомления</button>
+      </div>
+
+      <button class="btn btn-ghost mb-3" id="testNotifyBtn" type="button" style="width:100%">🔔 Прислать тестовое уведомление</button>
+
+      <div class="note hack">
+        <h4>Как это работает</h4>
+        <p>Приложение следит за геолокацией и за <b>200–300 м</b> до ТК присылает уведомление с кнопкой
+        «Отметить прибытие». ТК попадает в календарь на сегодня как <b>посещённый</b> ✅.</p>
+        <p>Геолокация требует <b>https</b> (или localhost) и разрешения на доступ к местоположению.
+        Уведомления приходят, пока приложение запущено; на установленном PWA с Android оно остаётся живым в фоне.</p>
+      </div>
+
+      <div class="fw-8 mb-2" style="margin-bottom:8px">Ближайшие точки</div>
+      <div class="picker-list" id="nearbyList"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close="proximityModal">Закрыть</button>
+      <button class="btn btn-blue" id="markArrivedBtn" type="button">✅ Отметить прибытие</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="reportModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3>Отчёт по сменам</h3>
+      <button class="modal-close" type="button" data-close="reportModal" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <textarea class="textarea" id="reportText" style="min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" onclick="copyReport()">📋 Копировать</button>
+      <button class="btn btn-blue" type="button" onclick="downloadReport()">⬇ Скачать .txt</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="backupFile" accept="application/json,.json" class="hidden">
+
+<script src="data/stores.js"></script>
+<script src="data/tech.js"></script>
+<script src="data/stories.js"></script>
+<script src="data/contacts.js"></script>
+<script src="app.core.js"></script>
+<script src="app.shifts.js"></script>
+<script src="app.proximity.js"></script>
+<script src="app.pwa.js"></script>
+</body>
+</html>
